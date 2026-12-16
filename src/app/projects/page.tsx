@@ -1,52 +1,57 @@
 import type { Metadata } from 'next'
 import { SiteFooter, SiteNav } from '../Chrome'
-import { Locale, Translation, translations } from '../translation'
-import { ProjectGallery } from './ProjectGallery'
-
-export const metadata: Metadata = {
-  title: 'Projects',
-  description: 'Recently shipped web platforms, apps, and automations by Hunter Johnstone.',
-}
+import { Motion } from '../Motion'
+import { ProjectCard } from '../ProjectCard'
+import { pageMetadata } from '../seo'
+import { getLocale, translations } from '../translation'
 
 type Props = {
   searchParams?: { lang?: string }
 }
 
+export function generateMetadata({ searchParams }: Props): Metadata {
+  return pageMetadata({ path: '/projects', locale: getLocale(searchParams) })
+}
+
 export default function ProjectsPage({ searchParams }: Props) {
-  const searchLang = searchParams?.lang?.toLowerCase()
-  const normalizedLang =
-    searchLang === 'es' ? 'es' : searchLang === 'en' ? 'en' : undefined
-  const locale: Locale = normalizedLang ?? 'en'
-  const t: Translation = translations[locale]
+  const locale = getLocale(searchParams)
+  const t = translations[locale]
 
   return (
-    <div className="page-shell flex min-h-screen flex-col bg-[#0b0b0f] text-white">
+    <div lang={locale} className="overflow-x-clip">
       <a className="skip-link" href="#content">
         {t.a11y.skipToContent}
       </a>
+      <Motion key={locale} />
       <SiteNav t={t} locale={locale} basePath="/projects" />
 
-      <main id="content" lang={locale} className="flex-1">
-        <section
-          aria-labelledby="projects-heading"
-          className="mx-auto max-w-6xl px-6 pb-12 pt-16 sm:px-10 sm:pb-16 sm:pt-20"
-        >
-          <div className="w-full border-t border-white/15 pt-6">
-            <h1
-              id="projects-heading"
-              className="section-heading text-[clamp(4rem,8vw,7rem)] font-semibold leading-[0.82] tracking-[-0.065em] text-white"
+      <main id="content" className="page-frame pt-10 lg:pt-20">
+        <h1 className="rise font-display text-[clamp(2.75rem,5.8vw,5.25rem)] leading-[0.95] tracking-[-0.035em]">
+          {t.projects.pageHeading}
+        </h1>
+        <ul className="mt-12 grid gap-4 md:grid-cols-2 md:gap-5 lg:mt-20 lg:grid-cols-3 lg:gap-6">
+          {t.projects.items.map((project, index) => (
+            <li
+              key={project.url}
+              // The first row is on screen at load, so it enters with the heading.
+              {...(index < 3
+                ? { className: 'rise', style: { animationDelay: `${120 + index * 90}ms` } }
+                : { 'data-reveal': 'card' })}
             >
-              {t.projects.heading}.
-            </h1>
-          </div>
-        </section>
-
-        <section aria-label="Project gallery" className="mx-auto max-w-6xl px-6 pb-32 sm:px-10 sm:pb-44">
-          <ProjectGallery projects={t.projects.items} />
-        </section>
+              <ProjectCard
+                project={project}
+                t={t}
+                detail="full"
+                headingLevel="h2"
+                sizes="(min-width: 1024px) 340px, (min-width: 768px) 44vw, 92vw"
+                priority={index === 0}
+              />
+            </li>
+          ))}
+        </ul>
       </main>
 
-      <SiteFooter />
+      <SiteFooter t={t} locale={locale} basePath="/projects" />
     </div>
   )
 }

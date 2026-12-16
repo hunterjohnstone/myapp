@@ -1,365 +1,502 @@
+export type Testimonial = {
+  quote: string
+  name: string
+  role: string
+}
 
+// `featured` projects appear under "Recent work" on the home page; /projects
+// lists all of them. `result` is the one-liner on the cards.
+// TODO(hunter): the `result` lines restate each project's description. Swap in
+// measured outcomes if you have real numbers.
 export const translations = {
   en: {
-    navItems: [
-      { href: '/', label: 'Home' },
-      { href: '/projects', label: 'Projects' },
-    ],
+    meta: {
+      homeTitle: 'Hunter Johnstone | Web applications, internal tools, automation',
+      homeDescription:
+        'Senior full-stack engineer in Melbourne. Fast, resilient web applications, internal tools and automation for your business or team.',
+      projectsTitle: 'Projects',
+      projectsDescription:
+        'Web platforms, apps and automation shipped by Hunter Johnstone.',
+      shareAlt: 'Hunter Johnstone. Web applications, internal tools, automation.',
+    },
+    nav: {
+      label: 'Main',
+      work: 'Work',
+      how: 'How it works',
+      faq: 'FAQ',
+    },
     hero: {
       title: 'Web applications,\ninternal tools,\nautomation.',
-      subtitle: 'Ship fast, resilient products for your business or team.',
-      supporting: 'Hands-on across product strategy, design, and engineering.',
-      chips: ['Web & mobile apps', 'Internal tools', 'Automations', 'Scalable APIs'],
-      highlights: [
-        { label: 'Who', value: 'Founders, business owners, and product teams' },
-        { label: 'Speed', value: 'Launch in weeks, not quarters' },
-        { label: 'How', value: 'Direct, transparent, outcome-first' },
-      ],
+      subtitle:
+        "I'm Hunter Johnstone, a senior full-stack engineer in Melbourne. I ship fast, resilient products for your business or team.",
+      work: 'See my work',
     },
     proof: {
-      heading: 'Recent results',
-      subheading: 'Outcomes from recent re-design.',
-      items: [
-        {
-          title: 'Clinic appointment site',
-          detail: 'Patients book online; front desk saves ~10 hours/week.',
-          meta: 'Design + build · 3 weeks',
-          href: 'https://example.com', // optional
-        },
-        {
-          title: 'Distributor order portal',
-          detail: 'Phone/email orders replaced with a web app; 120+ orders/day online.',
-          meta: 'Next.js · Postgres · 6 weeks',
-          href: 'https://example.com', // optional
-        },
-        {
-          title: 'Finance dashboard (internal)',
-          detail: 'Monthly reports generated in seconds—no spreadsheets.',
-          meta: 'Node · Internal tool · 4 weeks',
-          href: 'https://example.com', // optional
-        },
+      label: "I've worked on",
+    },
+    how: {
+      heading: 'How it works',
+      steps: [
+        "Tell me what's broken.",
+        'I build it in short cycles.',
+        'You own it, and I stay on for support.',
       ],
-      demo: {
-        title: 'Before/after product demo',
-        description: 'A recent redesign highlights the jump from the legacy experience to the shipped build.',
-        beforeLabel: 'Before',
-        afterLabel: 'After',
-        statsTitle: 'Impact snapshot',
-        statsDescription: 'Key metrics from this launch span traffic, conversion, build speed, pricing, and UX polish.',
-      },
-      stats: [
-        {
-          value: '4x',
-          label: 'More visitors now discover the site via Google after the SEO rollout.',
-        },
-        {
-          value: '2x',
-          label: 'Higher conversion rate from a visit to a contact enquiry.',
-        },
-        {
-          value: '2 weeks',
-          label: 'From kickoff to production launch for the full build.',
-        },
-        {
-          value: '$500',
-          label: 'Flat project fee (or $30/month on a payment plan).',
-        },
-        {
-          value: 'Modern UX',
-          label: 'Interface crafted with contemporary UX best practices and professional polish.',
-        },
-        {
-          value: 'Managed hosting',
-          label: 'Custom-configured hosting for speed, SEO, analytics—or handoff to your own stack.',
-        },
+      // Drift past behind step one. Decorative.
+      broken: [
+        'Manual data entry',
+        'Slow website',
+        'Spreadsheets',
+        'Double bookings',
+        'Paper forms',
+        'Lost emails',
+        'Old software',
+        'Copy and paste',
       ],
     },
-    services: {
-      heading: 'Services tuned for outcomes',
-      subheading: 'Pick the lane that unlocks traction fastest.',
-      items: [
-        {
-          title: 'People-first delivery',
-          outcome: 'Design flows users adopt, not abandon.',
-          bullets: ['Prototype with users from day one', 'UI polish and microcopy baked in'],
-        },
-        {
-          title: 'Full-stack execution',
-          outcome: 'Ship reliable web & mobile apps end-to-end.',
-          bullets: ['React, Next.js, and native builds', 'APIs, infra, and automation'],
-        },
-        {
-          title: 'SaaS acceleration',
-          outcome: 'Launch with billing, analytics, and growth loops ready.',
-          bullets: ['Payments, auth, and onboarding', 'Usage insights and lifecycle messaging'],
-        },
-      ],
+    build: {
+      heading: 'What I build',
+      web: {
+        title: 'Web applications',
+        detail: 'Products your customers use, from first sketch to production.',
+      },
+      tools: {
+        title: 'Internal tools',
+        detail: 'Dashboards and admin panels that replace the spreadsheet.',
+      },
+      automation: {
+        title: 'Automation',
+        detail: 'Repetitive work, handed to software.',
+      },
+      support: {
+        title: 'Ongoing support',
+        detail: 'Fixes, updates and new features after launch.',
+      },
     },
     projects: {
-      heading: 'Work',
-      subheading: 'Recently shipped products.',
+      heading: 'Recent work',
+      pageHeading: 'All projects',
+      viewAll: 'View all projects',
+      visit: 'Visit site',
+      newTab: 'opens in a new tab',
       items: [
         {
+          name: 'WalkAware',
+          shortName: 'WalkAware',
+          result: 'Safer walking routes, in development for iOS and Android.',
+          description:
+            'Route planning built on CCTV, street lighting and incident data. I am lead developer on the iOS and Android apps, now in development.',
+          type: 'Mobile app',
+          sector: 'Safety',
+          url: 'https://walkaware.co.uk/',
+          preview: '/walkaware.jpg',
+          featured: true,
+        },
+        {
           name: 'Victorian Clinical Genetics Services (VCGS)',
+          shortName: 'VCGS',
+          result: 'Compliant, accessible tools for genetics patients.',
           description:
             'Embedded with partner teams to ship compliant, accessible patient tools for a major Australian government body.',
           type: 'Web platform',
+          sector: 'Healthcare',
           url: 'https://www.vcgs.org.au/',
           preview: '/vcgs.png',
+          featured: true,
+        },
+        {
+          name: 'Trenerry Property Group',
+          shortName: 'Trenerry Property',
+          result: "A property group's developments, easy to explore and enquire about.",
+          description:
+            'Website for a hospitality and residential property group, covering its developments, news and enquiries.',
+          type: 'Corporate website',
+          sector: 'Property',
+          url: 'https://www.trenerryproperty.com.au/',
+          preview: '/trenerry.jpg',
+          featured: true,
+        },
+        {
+          name: 'Shared Membership staff portal',
+          shortName: 'Shared Membership',
+          result: 'Customers and inventory, run from one staff portal.',
+          description:
+            'The CRM and inventory management system the team works in, behind a private staff login.',
+          type: 'Internal tool',
+          sector: 'Subscriptions',
+          url: 'https://www.sharedmembership.com/en',
+          // TODO(hunter): the portal is private, so this card shows a drawing.
+          // Add a screenshot with customer data blanked out if you can share one.
+          preview: null,
+          featured: false,
         },
         {
           name: 'Embassy Alerts',
+          shortName: 'Embassy Alerts',
+          result: 'Teams hear the moment a visa appointment opens.',
           description:
             'Automation core that monitors embassy calendars and pings teams the moment new visa appointments drop.',
           type: 'Automation platform',
+          sector: 'Travel',
           url: 'https://www.embassyalerts.com/',
           preview: '/embassy.png',
+          featured: false,
         },
         {
-          name: 'SpanishOffers',
+          name: 'Karis Building Group',
+          shortName: 'Karis Building Group',
+          result: 'A website that puts finished homes first.',
           description:
-            'Full-stack marketplace with CMS merchandising, payments, and daily offers for the Spanish-speaking community.',
-          type: 'Web marketplace',
-          url: 'https://spanishoffers.com/',
-          preview: '/offers.png',
+            'Website for a Melbourne builder, covering services, recent projects, process and quote requests.',
+          type: 'Website',
+          sector: 'Construction',
+          url: 'https://www.karisgroup.com.au/',
+          preview: '/karis.jpg',
+          featured: false,
+        },
+        {
+          name: 'Touch Base',
+          shortName: 'Touch Base',
+          result: 'A free club app for footy clubs.',
+          description:
+            'Club app for senior footy clubs. I am the technical consultant.',
+          type: 'Technical consulting',
+          sector: 'Sport',
+          url: 'https://touchbase.au/',
+          preview: '/touchbase.jpg',
+          featured: false,
         },
         {
           name: 'Granite Hill Capital',
+          shortName: 'Granite Hill Capital',
+          result: 'A corporate site with secure resources for partners.',
           description:
             'Responsive corporate site with tailored storytelling and secure LP resources for an Australian real-estate partnership.',
           type: 'Corporate website',
+          sector: 'Real estate',
           url: 'https://www.granitehillcapital.com.au/',
           preview: '/granite.png',
+          featured: false,
         },
         {
           name: 'Mova — Made to Move',
+          shortName: 'Mova',
+          result: 'Workouts and subscriptions in one cross-platform app.',
           description:
             'Mobile app integrating workouts, subscriptions, and content delivery; I led the cross-platform engineering effort.',
           type: 'Mobile app',
+          sector: 'Fitness',
           url: 'https://mova.madetomove.co.za/',
           preview: '/mova.png',
+          featured: false,
         },
       ],
     },
-    approach: {
-      heading: 'Approach',
-      intro: 'Lean loops keep scope tight and momentum high.',
-      steps: [
+    testimonials: {
+      heading: 'What clients say',
+      // TODO(hunter): add real quotes here (and in `es`). The section stays
+      // hidden while this list is empty.
+      items: [] as readonly Testimonial[],
+    },
+    faq: {
+      heading: 'Questions, answered',
+      items: [
         {
-          label: 'Discover',
-          detail: 'Frame the goal, metrics, and constraints in week one.',
+          // TODO(hunter): confirm this answer about pricing.
+          question: 'What does it cost?',
+          answer: 'It depends on the scope. Tell me what you need and I quote before any work starts.',
         },
         {
-          label: 'Build',
-          detail: 'Iterate in public with weekly demos and always shippable code.',
+          // TODO(hunter): confirm this answer about timelines.
+          question: 'How long does it take?',
+          answer: 'That depends on the scope too. You see working software in short cycles along the way.',
         },
         {
-          label: 'Launch',
-          detail: 'Instrument usage, handle handoff, and queue the next release.',
+          question: 'Who does the work?',
+          answer: 'I do. You talk directly to the person writing your code.',
+        },
+        {
+          // TODO(hunter): confirm the stack list and that you join existing codebases.
+          question: 'What do you build with?',
+          answer: 'Mostly TypeScript, React, Next.js, Node and Postgres. I can also work in the stack you already have.',
+        },
+        {
+          question: 'Who owns the code?',
+          answer: 'You do, all of it.',
+        },
+        {
+          // TODO(hunter): confirm what support includes.
+          question: 'What happens after launch?',
+          answer: 'I stay on for support: fixes, updates and new features when you need them.',
         },
       ],
     },
-    engagement: 'Engagement includes weekly collaborations, fixed-scope sprints, and regular demos for tracking development.',
     contact: {
-      heading: 'Reach out directly.',
-      subheading: 'Contact',
-      description:
-        'Email, call, or WhatsApp — I usually reply within a day.',
+      heading: 'Got something that needs building?',
+      detail: "Send a few lines on what you need and I'll reply with a quote or a question:",
+      emailSubject: 'Quote request',
     },
     ctas: {
-      email: 'Email',
-      whatsapp: 'Chat on WhatsApp',
-      phone: 'Call',
+      quote: 'Request a quote',
+      whatsapp: 'WhatsApp',
+      email: 'Email me',
     },
     localeSwitch: {
       label: 'Language',
     },
     a11y: {
       skipToContent: 'Skip to main content',
+      home: 'Hunter Johnstone, home',
+      github: 'Hunter Johnstone on GitHub',
     },
   },
   es: {
-    navItems: [
-      { href: '/', label: 'Inicio' },
-      { href: '/projects', label: 'Proyectos' },
-    ],
+    meta: {
+      homeTitle: 'Hunter Johnstone | Aplicaciones web, herramientas internas, automatización',
+      homeDescription:
+        'Ingeniería full-stack sénior en Melbourne. Aplicaciones web, herramientas internas y automatización rápidas y resilientes para tu empresa o equipo.',
+      projectsTitle: 'Proyectos',
+      projectsDescription:
+        'Plataformas web, apps y automatizaciones lanzadas por Hunter Johnstone.',
+      shareAlt: 'Hunter Johnstone. Aplicaciones web, herramientas internas, automatización.',
+    },
+    nav: {
+      label: 'Principal',
+      work: 'Proyectos',
+      how: 'Cómo funciona',
+      faq: 'Preguntas',
+    },
     hero: {
-      title: 'Construyo software.',
+      title: 'Aplicaciones web,\nherramientas internas,\nautomatización.',
+      // Worded to avoid a gendered job title ("ingeniero/ingeniera").
       subtitle:
-        'Apps web y móviles, herramientas internas y automatizaciones.',
-      supporting: 'Acompañamiento práctico en estrategia de producto, diseño e ingeniería.',
-      chips: ['Apps web y móviles', 'Herramientas internas', 'Automatizaciones', 'APIs escalables'],
-      highlights: [
-        { label: 'Quiénes', value: 'Fundadores, propietarios y equipos de producto' },
-        { label: 'Velocidad', value: 'Lanzamiento en semanas, no en trimestres' },
-        { label: 'Cómo', value: 'Directo, transparente y orientado a resultados' },
-      ],
+        'Soy Hunter Johnstone y hago ingeniería full-stack sénior en Melbourne. Creo productos rápidos y resilientes para tu empresa o equipo.',
+      work: 'Ver proyectos',
     },
     proof: {
-      heading: 'Resultados recientes',
-      subheading: 'Resultados de proyectos recientes.',
-      items: [
-        {
-          title: 'Sitio de turnos para clínica',
-          detail: 'Los pacientes reservan online; recepción ahorra ~10 h/semana.',
-          meta: 'Diseño + desarrollo · 3 semanas',
-          href: 'https://example.com', // optional
-        },
-        {
-          title: 'Portal de pedidos para distribuidora',
-          detail: 'Pedidos por teléfono/correo → app web; 120+ pedidos/día online.',
-          meta: 'Next.js · Postgres · 6 semanas',
-          href: 'https://example.com', // optional
-        },
-        {
-          title: 'Dashboard financiero (interno)',
-          detail: 'Reportes mensuales en segundos—sin hojas de cálculo.',
-          meta: 'Node · Herramienta interna · 4 semanas',
-          href: 'https://example.com', // optional
-        },
+      label: 'He trabajado en',
+    },
+    how: {
+      heading: 'Cómo funciona',
+      steps: [
+        'Cuéntame qué no funciona.',
+        'Lo construyo en ciclos cortos.',
+        'Es tuyo, y sigo contigo para darte soporte.',
       ],
-      demo: {
-        title: 'Demostración de antes y después',
-        description: 'Un rediseño reciente muestra el salto del sitio heredado a la versión final.',
-        beforeLabel: 'Antes',
-        afterLabel: 'Después',
-        statsTitle: 'Impacto en cifras',
-        statsDescription: 'Las métricas clave abarcan tráfico, conversión, velocidad de entrega, precio y calidad UX.',
-      },
-      stats: [
-        {
-          value: '4x',
-          label: 'Más visitantes encuentran el sitio en Google tras la optimización SEO.',
-        },
-        {
-          value: '2x',
-          label: 'Mayor tasa de visitas que terminan en una consulta del cliente.',
-        },
-        {
-          value: '2 semanas',
-          label: 'Desde el inicio hasta el lanzamiento en producción.',
-        },
-        {
-          value: '$500',
-          label: 'Tarifa fija del proyecto (o $30/mes en plan de pago).',
-        },
-        {
-          value: 'UX moderna',
-          label: 'Interfaz diseñada con las mejores prácticas UX actuales y un acabado profesional.',
-        },
-        {
-          value: 'Hosting gestionado',
-          label: 'Alojamiento con configuración personalizada para velocidad, SEO y analítica, o integración con tu infraestructura.',
-        },
+      broken: [
+        'Datos a mano',
+        'Web lenta',
+        'Hojas de cálculo',
+        'Reservas duplicadas',
+        'Formularios en papel',
+        'Correos perdidos',
+        'Software viejo',
+        'Copiar y pegar',
       ],
     },
-    services: {
-      heading: 'Servicios enfocados en resultados',
-      subheading: 'Elige la vía que desbloquea tracción más rápido.',
-      items: [
-        {
-          title: 'Entrega centrada en personas',
-          outcome: 'Diseña flujos que los usuarios adoptan, no abandonan.',
-          bullets: ['Prototipos y pruebas de la primera día', 'UI y microcopy integrados'],
-        },
-        {
-          title: 'Ejecución full-stack',
-          outcome: 'Lanza apps web y móviles confiables de punta a punta.',
-          bullets: ['React, Next.js y native builds', 'APIs, infraestructura y automatización'],
-        },
-        {
-          title: 'Aceleración SaaS',
-          outcome: 'Lanza con pagos, analítica y loops de crecimiento listos.',
-          bullets: ['Pagos, auth y onboarding', 'Insights de uso y mensajes lifecycle'],
-        },
-      ],
+    build: {
+      heading: 'Qué construyo',
+      web: {
+        title: 'Aplicaciones web',
+        detail: 'Productos para tus clientes, del primer boceto a producción.',
+      },
+      tools: {
+        title: 'Herramientas internas',
+        detail: 'Paneles de gestión que reemplazan la hoja de cálculo.',
+      },
+      automation: {
+        title: 'Automatización',
+        detail: 'El trabajo repetitivo, en manos del software.',
+      },
+      support: {
+        title: 'Soporte continuo',
+        detail: 'Arreglos, mejoras y funciones nuevas tras el lanzamiento.',
+      },
     },
     projects: {
-      heading: 'Trabajo',
-      subheading: 'Productos lanzados recientemente.',
-      note: 'Si la vista previa no carga (algunos sitios bloquean iframes), usa el botón “Abrir sitio” para verlo completo.',
+      heading: 'Proyectos recientes',
+      pageHeading: 'Todos los proyectos',
+      viewAll: 'Ver todos los proyectos',
+      visit: 'Visitar sitio',
+      newTab: 'se abre en una pestaña nueva',
       items: [
         {
+          name: 'WalkAware',
+          shortName: 'WalkAware',
+          result: 'Rutas a pie más seguras, en desarrollo para iOS y Android.',
+          description:
+            'Planificación de rutas con datos de cámaras, alumbrado e incidentes. Lidero el desarrollo de las apps de iOS y Android, hoy en curso.',
+          type: 'Aplicación móvil',
+          sector: 'Seguridad',
+          url: 'https://walkaware.co.uk/',
+          preview: '/walkaware.jpg',
+          featured: true,
+        },
+        {
           name: 'Victorian Clinical Genetics Services (VCGS)',
+          shortName: 'VCGS',
+          result: 'Herramientas accesibles y seguras para pacientes de genética.',
           description:
             'Trabajé con equipos asociados para lanzar herramientas accesibles y seguras para pacientes del gobierno australiano.',
           type: 'Plataforma web',
+          sector: 'Salud',
           url: 'https://www.vcgs.org.au/',
           preview: '/vcgs.png',
+          featured: true,
+        },
+        {
+          name: 'Trenerry Property Group',
+          shortName: 'Trenerry Property',
+          result: 'Los proyectos de un grupo inmobiliario, fáciles de explorar y consultar.',
+          description:
+            'Sitio web para un grupo inmobiliario de hostelería y vivienda, con sus proyectos, noticias y consultas.',
+          type: 'Sitio corporativo',
+          sector: 'Inmobiliaria',
+          url: 'https://www.trenerryproperty.com.au/',
+          preview: '/trenerry.jpg',
+          featured: true,
+        },
+        {
+          name: 'Portal interno de Shared Membership',
+          shortName: 'Shared Membership',
+          result: 'Clientes e inventario, desde un solo portal interno.',
+          description:
+            'El CRM y el sistema de inventario con los que trabaja el equipo, tras un acceso privado.',
+          type: 'Herramienta interna',
+          sector: 'Suscripciones',
+          url: 'https://www.sharedmembership.com/en',
+          preview: null,
+          featured: false,
         },
         {
           name: 'Embassy Alerts',
+          shortName: 'Embassy Alerts',
+          result: 'El equipo se entera apenas se abre una cita de visa.',
           description:
             'Núcleo de automatización que vigila calendarios de embajadas y avisa al equipo apenas aparecen nuevas citas.',
           type: 'Plataforma de automatización',
+          sector: 'Viajes',
           url: 'https://www.embassyalerts.com/',
           preview: '/embassy.png',
+          featured: false,
         },
         {
-          name: 'SpanishOffers',
+          name: 'Karis Building Group',
+          shortName: 'Karis Building Group',
+          result: 'Un sitio web que pone las obras terminadas en primer plano.',
           description:
-            'Marketplace full-stack con CMS, pagos y ofertas diarias para la comunidad hispanohablante.',
-          type: 'Marketplace web',
-          url: 'https://spanishoffers.com/',
-          preview: '/offers.png',
+            'Sitio web para una constructora de Melbourne, con servicios, proyectos recientes, proceso y solicitud de presupuesto.',
+          type: 'Sitio web',
+          sector: 'Construcción',
+          url: 'https://www.karisgroup.com.au/',
+          preview: '/karis.jpg',
+          featured: false,
+        },
+        {
+          name: 'Touch Base',
+          shortName: 'Touch Base',
+          result: 'Una app gratuita para clubes de fútbol australiano.',
+          description:
+            'App para clubes sénior de fútbol australiano. Me encargo de la consultoría técnica.',
+          type: 'Consultoría técnica',
+          sector: 'Deporte',
+          url: 'https://touchbase.au/',
+          preview: '/touchbase.jpg',
+          featured: false,
         },
         {
           name: 'Granite Hill Capital',
+          shortName: 'Granite Hill Capital',
+          result: 'Un sitio corporativo con recursos seguros para socios.',
           description:
             'Sitio corporativo responsivo con narrativa a medida y recursos seguros para socios inmobiliarios en Australia.',
           type: 'Sitio corporativo',
+          sector: 'Inmobiliaria',
           url: 'https://www.granitehillcapital.com.au/',
           preview: '/granite.png',
+          featured: false,
         },
         {
           name: 'Mova — Made to Move',
+          shortName: 'Mova',
+          result: 'Entrenamientos y suscripciones en una app multiplataforma.',
           description:
             'App móvil con entrenamientos, suscripciones y contenido; lideré la ingeniería multiplataforma.',
           type: 'Aplicación móvil',
+          sector: 'Fitness',
           url: 'https://mova.madetomove.co.za/',
           preview: '/mova.png',
+          featured: false,
         },
       ],
     },
-    approach: {
-      heading: 'Método',
-      intro: 'Ciclos cortos mantienen el alcance bajo control y la velocidad alta.',
-      steps: [
+    testimonials: {
+      heading: 'Lo que dicen mis clientes',
+      // TODO(hunter): add the Spanish versions of your real quotes here.
+      items: [] as readonly Testimonial[],
+    },
+    faq: {
+      heading: 'Preguntas y respuestas',
+      items: [
         {
-          label: 'Descubrir',
-          detail: 'Definimos objetivos, métricas y restricciones en la semana inicial.',
+          // TODO(hunter): confirm this answer about pricing.
+          question: '¿Cuánto cuesta?',
+          answer: 'Depende del alcance. Cuéntame qué necesitas y te doy un presupuesto antes de empezar.',
         },
         {
-          label: 'Construir',
-          detail: 'Iteramos con demos semanales y código siempre desplegable.',
+          // TODO(hunter): confirm this answer about timelines.
+          question: '¿Cuánto tarda?',
+          answer: 'También depende del alcance. Ves software funcionando en ciclos cortos durante todo el proceso.',
         },
         {
-          label: 'Lanzar',
-          detail: 'Medimos uso, facilitamos handoff y planificamos el siguiente release.',
+          question: '¿Quién hace el trabajo?',
+          answer: 'Yo. Hablas directamente con quien escribe tu código.',
+        },
+        {
+          // TODO(hunter): confirm the stack list and that you join existing codebases.
+          question: '¿Con qué tecnologías trabajas?',
+          answer: 'Sobre todo TypeScript, React, Next.js, Node y Postgres. También puedo trabajar con las que ya usas.',
+        },
+        {
+          question: '¿De quién es el código?',
+          answer: 'Tuyo, todo.',
+        },
+        {
+          // TODO(hunter): confirm what support includes.
+          question: '¿Qué pasa tras el lanzamiento?',
+          answer: 'Sigo contigo para darte soporte: arreglos, mejoras y funciones nuevas cuando las necesites.',
         },
       ],
     },
-    engagement:
-      'La modalidad de trabajo incluye colaboración semanal, sprints de alcance definido y demostraciones periódicas para el seguimiento del desarrollo.',
     contact: {
-      heading: 'Contáctame directamente.',
-      subheading: 'Contacto',
-      description:
-        'Escríbeme, llámame o mándame un WhatsApp — normalmente respondo en un día.',
+      heading: '¿Tienes algo que construir?',
+      detail: 'Escríbeme unas líneas sobre lo que necesitas y te respondo con un presupuesto o una pregunta:',
+      emailSubject: 'Solicitud de presupuesto',
     },
     ctas: {
-      email: 'Enviar correo',
-      whatsapp: 'Chatear en WhatsApp',
-      phone: 'Llamar',
+      quote: 'Pedir presupuesto',
+      whatsapp: 'WhatsApp',
+      email: 'Escríbeme',
     },
     localeSwitch: {
       label: 'Idioma',
     },
     a11y: {
       skipToContent: 'Ir al contenido principal',
+      home: 'Hunter Johnstone, inicio',
+      github: 'Hunter Johnstone en GitHub',
     },
   },
 } as const
 
 export type Locale = keyof typeof translations
 export type Translation = (typeof translations)[Locale]
+export type Project = Translation['projects']['items'][number]
+
+export function getLocale(searchParams?: { lang?: string }): Locale {
+  return searchParams?.lang?.toLowerCase() === 'es' ? 'es' : 'en'
+}
+
+/** Keeps the visitor's language when linking between pages and sections. */
+export function localeHref(path: string, locale: Locale, hash = '') {
+  return `${path}${locale === 'es' ? '?lang=es' : ''}${hash}`
+}
