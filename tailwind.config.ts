@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss'
+import { colors } from './src/app/tokens'
 
 const config: Config = {
   content: [
@@ -8,10 +9,22 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      backgroundImage: {
-        'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
-        'gradient-conic':
-          'conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))',
+      colors,
+      fontFamily: {
+        sans: ['var(--font-figtree)', 'system-ui', 'sans-serif'],
+      },
+      fontWeight: {
+        // `font-display`: headings and other large type.
+        display: '600',
+      },
+      borderRadius: {
+        card: '2rem',
+        'card-sm': '1.5rem',
+        inner: '1.25rem',
+      },
+      maxWidth: {
+        // 70rem of content plus the side padding in `.page-frame`.
+        page: '77rem',
       },
     },
   },

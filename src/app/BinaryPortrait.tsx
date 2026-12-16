@@ -2,16 +2,12 @@
 
 import { useEffect, useRef } from 'react'
 
-import { breathState } from './breath'
-
 type Props = {
   /** Source image sampled for luminance. Falls back to a procedural face if it fails to load. */
   src?: string
   className?: string
   /** Approx CSS pixels per character cell. Smaller = denser / more detail. */
   cell?: number
-  /** Glyph colour. */
-  color?: string
   /** Source crop (fractions of the original image) used to focus on the face. */
   crop?: { x: number; y: number; w: number; h: number }
 }
@@ -21,13 +17,14 @@ type Sample = { lum: Float32Array; w: number; h: number }
 /**
  * Renders a portrait as a living field of 0s and 1s on a <canvas>.
  * The subject is drawn with lit digits; the background stays as negative space.
- * A slow vertical light sweep gives the "black and white transient" feel.
+ * A slow vertical light sweep travels down the face.
+ * Glyphs take the wrapper's text colour and font, so style it with classes
+ * (e.g. `text-wattle`).
  */
 export default function BinaryPortrait({
-  src = '/portrait.png',
+  src = '/portrait-sample.jpg',
   className,
-  cell = 5.4,
-  color = '#f5f5f7',
+  cell = 5.8,
   crop = { x: 0, y: 0, w: 1, h: 1 },
 }: Props) {
   const wrapRef = useRef<HTMLDivElement | null>(null)
@@ -55,6 +52,8 @@ export default function BinaryPortrait({
     let rows = 0
     let cssW = 0
     let cssH = 0
+    let color = ''
+    let fontFamily = ''
     let lum: Float32Array | null = null
     let bits: Uint8Array | null = null
 
@@ -130,11 +129,11 @@ export default function BinaryPortrait({
     }
 
     function measure() {
-      // Layout box, not getBoundingClientRect: the breathing scale on an
-      // ancestor inflates client rects, and feeding that into the canvas
-      // size would ratchet the wrap taller on every rebuild.
+      // Layout box, not getBoundingClientRect: the card around this is
+      // rotated, which inflates client rects.
       cssW = Math.max(1, wrap.offsetWidth)
       cssH = Math.max(1, wrap.offsetHeight)
+      ;({ color, fontFamily } = getComputedStyle(wrap))
     }
 
     function setupCanvas() {
@@ -157,8 +156,8 @@ export default function BinaryPortrait({
           const sy = Math.min(h - 1, Math.floor((y / rows) * h))
           let l = src2[sy * w + sx]
           // Centre vignette to matte out the window / couch behind the subject.
-          // Tuned for public/portrait.png (a tight, centred face crop) via
-          // scratchpad/render.mjs — re-run that if the photo is swapped.
+          // Tuned for public/portrait.png (a tight, centred face crop), which
+          // portrait-sample.jpg is a small copy of. Re-tune if the photo changes.
           const vx = (x / (cols - 1)) * 2 - 1
           const vy = (y / (rows - 1)) * 2 - 1
           const d = Math.sqrt(vx * vx * 1.08 + vy * vy)
@@ -186,47 +185,43 @@ export default function BinaryPortrait({
         if (running) raf = requestAnimationFrame(draw)
         return
       }
+      // 30fps is plenty for flipping digits and halves the work.
+      if (!needsPaint && now - lastNow < 30) {
+        raf = requestAnimationFrame(draw)
+        return
+      }
       needsPaint = false
       const dt = lastNow ? Math.min(0.1, (now - lastNow) / 1000) : 0
       lastNow = now
       ctx.clearRect(0, 0, cssW, cssH)
       const cw = cssW / cols
       const ch = cssH / rows
-      const fontPx = Math.min(cw, ch) * 1.32
-      ctx.font = `600 ${fontPx}px "Inter", ui-monospace, SFMono-Regular, monospace`
+      const fontPx = Math.min(cw, ch) * 1.5
+      ctx.font = `900 ${fontPx}px ${fontFamily}`
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.fillStyle = color
 
-      // The stream breathes with the portrait: the transient runs a touch
-      // faster and the digits lift slightly on the inhale.
-      const breath = breathState.value * breathState.strength
-
-      // soft light band travelling down the portrait = the transient
-      // (accumulated phase so breath-varied speed never jumps)
-      sweepPhase = (sweepPhase + dt * 0.13 * (1 + breath * 0.035)) % 1.5
+      // soft light band travelling down the portrait
+      sweepPhase = (sweepPhase + dt * 0.13) % 1.5
       const sweepY = sweepPhase - 0.25
-      const glow = 1 + breath * 0.025
 
       for (let y = 0; y < rows; y++) {
         const ry = y / rows
         const sweep = Math.max(0, 1 - Math.abs(ry - sweepY) * 5.5)
-        // Jaw and cheek rows ease down a fraction of a pixel on the inhale —
-        // breath suggested by rhythm, never by moving the mouth.
-        const lowerEase = breath * 0.45 * smooth(0.55, 0.9, ry)
         for (let x = 0; x < cols; x++) {
           const i = y * cols + x
           const l = lum[i]
           if (l < 0.1) continue // negative space
           if (!reduced) {
-            const flip = 0.006 + sweep * 0.05
+            const flip = 0.012 + sweep * 0.1
             if (Math.random() < flip) bits[i] ^= 1
           }
-          const lq = Math.ceil(l * 5) / 5 // posterised opacity
-          let alpha = 0.12 + lq * 0.88
+          const lq = Math.min(1, (Math.ceil(l * 8) / 8) * 1.25) // posterised opacity
+          let alpha = 0.06 + Math.pow(lq, 1.15) * 0.94
           alpha = Math.min(1, alpha + sweep * 0.55 * lq)
-          ctx.globalAlpha = Math.min(1, alpha * glow)
-          ctx.fillText(bits[i] ? '1' : '0', x * cw + cw / 2, y * ch + ch / 2 + lowerEase)
+          ctx.globalAlpha = alpha
+          ctx.fillText(bits[i] ? '1' : '0', x * cw + cw / 2, y * ch + ch / 2)
         }
       }
       ctx.globalAlpha = 1
@@ -299,7 +294,7 @@ export default function BinaryPortrait({
     // Primitive deps: `crop` is often an inline object, and an identity dep
     // would tear down and rebuild the whole scene on every parent render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [src, cell, color, crop.x, crop.y, crop.w, crop.h])
+  }, [src, cell, crop.x, crop.y, crop.w, crop.h])
 
   return (
     <div ref={wrapRef} className={className} style={{ position: 'relative' }} aria-hidden="true">

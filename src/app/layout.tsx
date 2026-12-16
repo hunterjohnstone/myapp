@@ -1,58 +1,33 @@
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
-import { SpeedInsights } from "@vercel/speed-insights/next"
-import { Analytics } from "@vercel/analytics/next"
+import { Figtree } from 'next/font/google'
+import { SpeedInsights } from '@vercel/speed-insights/next'
+import { Analytics } from '@vercel/analytics/next'
+import { SITE_URL } from './site'
+import { colors } from './tokens'
 import './globals.css'
 
-const inter = Inter({ subsets: ['latin'] })
+// One variable file covers every weight on the site.
+const figtree = Figtree({
+  subsets: ['latin'],
+  variable: '--font-figtree',
+})
 
+// Titles, descriptions and share images are set per page and language in seo.ts.
 export const metadata: Metadata = {
-  metadataBase: new URL('https://hunterjohnstone.com'),
-  title: {
-    default: 'Hunter Johnstone — Software Engineer & Product Consultant',
-    template: '%s | Hunter Johnstone',
-  },
-  description:
-    'Senior full-stack engineer helping founders ship performant apps, websites, and SaaS products.',
+  metadataBase: new URL(SITE_URL),
   keywords: [
     'Hunter Johnstone',
-    'software engineer',
-    'full-stack developer',
-    'SaaS consultant',
-    'product engineer',
-    'Next.js expert',
+    'full-stack engineer Melbourne',
+    'web applications',
+    'internal tools',
+    'automation',
+    'Next.js',
   ],
   authors: [{ name: 'Hunter Johnstone' }],
   creator: 'Hunter Johnstone',
+  themeColor: colors.salt,
   icons: {
     icon: '/favicon.svg',
-  },
-  openGraph: {
-    title: 'Hunter Johnstone — Software Engineer & Product Consultant',
-    description:
-      'Full-stack consultant crafting fast, resilient products for ambitious teams.',
-    url: 'https://hunterjohnstone.com',
-    siteName: 'Hunter Johnstone',
-    type: 'website',
-    locale: 'en_US',
-    images: [
-      {
-        url: '/opengraph-image',
-        width: 1200,
-        height: 630,
-        alt: 'Hunter Johnstone — Software Engineer & Product Consultant',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Hunter Johnstone — Software Engineer & Product Consultant',
-    description:
-      'Full-stack consultant crafting fast, resilient products for ambitious teams.',
-    images: ['/twitter-image'],
-  },
-  alternates: {
-    canonical: '/',
   },
   robots: {
     index: true,
@@ -65,14 +40,9 @@ export default function RootLayout({
 }: {
   children: React.ReactNode
 }) {
-  const lang = 'en'
-
   return (
-    <html lang={lang}>
-      <body
-        className={`${inter.className} bg-[#f5f5f7] text-[#0b0b0f] antialiased`}
-        data-lang={lang}
-      >
+    <html lang="en" className={figtree.variable}>
+      <body className="bg-salt font-sans text-ink antialiased">
         {children}
         <SpeedInsights />
         <Analytics />
