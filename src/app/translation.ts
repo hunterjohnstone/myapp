@@ -153,18 +153,20 @@ export const translations = {
           preview: '/karis.jpg',
           featured: false,
         },
-        {
-          name: 'Touch Base',
-          shortName: 'Touch Base',
-          result: 'A free club app for footy clubs.',
-          description:
-            'Club app for senior footy clubs. I am the technical consultant.',
-          type: 'Technical consulting',
-          sector: 'Sport',
-          url: 'https://touchbase.au/',
-          preview: '/touchbase.jpg',
-          featured: false,
-        },
+        // Touch Base is hidden for now: the work has only just started.
+        // Uncomment it here and in the other language to bring it back.
+        // {
+        //   name: 'Touch Base',
+        //   shortName: 'Touch Base',
+        //   result: 'A free club app for footy clubs.',
+        //   description:
+        //     'Club app for senior footy clubs. I am the technical consultant.',
+        //   type: 'Technical consulting',
+        //   sector: 'Sport',
+        //   url: 'https://touchbase.au/',
+        //   preview: '/touchbase.jpg',
+        //   featured: false,
+        // },
         {
           name: 'Granite Hill Capital',
           shortName: 'Granite Hill Capital',
@@ -201,12 +203,10 @@ export const translations = {
       heading: 'Questions, answered',
       items: [
         {
-          // TODO(hunter): confirm this answer about pricing.
           question: 'What does it cost?',
           answer: 'It depends on the scope. Tell me what you need and I quote before any work starts.',
         },
         {
-          // TODO(hunter): confirm this answer about timelines.
           question: 'How long does it take?',
           answer: 'That depends on the scope too. You see working software in short cycles along the way.',
         },
@@ -215,7 +215,6 @@ export const translations = {
           answer: 'I do. You talk directly to the person writing your code.',
         },
         {
-          // TODO(hunter): confirm the stack list and that you join existing codebases.
           question: 'What do you build with?',
           answer: 'Mostly TypeScript, React, Next.js, Node and Postgres. I can also work in the stack you already have.',
         },
@@ -224,7 +223,6 @@ export const translations = {
           answer: 'You do, all of it.',
         },
         {
-          // TODO(hunter): confirm what support includes.
           question: 'What happens after launch?',
           answer: 'I stay on for support: fixes, updates and new features when you need them.',
         },
@@ -391,18 +389,20 @@ export const translations = {
           preview: '/karis.jpg',
           featured: false,
         },
-        {
-          name: 'Touch Base',
-          shortName: 'Touch Base',
-          result: 'Una app gratuita para clubes de fútbol australiano.',
-          description:
-            'App para clubes sénior de fútbol australiano. Me encargo de la consultoría técnica.',
-          type: 'Consultoría técnica',
-          sector: 'Deporte',
-          url: 'https://touchbase.au/',
-          preview: '/touchbase.jpg',
-          featured: false,
-        },
+        // Touch Base is hidden for now: the work has only just started.
+        // Uncomment it here and in the other language to bring it back.
+        // {
+        //   name: 'Touch Base',
+        //   shortName: 'Touch Base',
+        //   result: 'Una app gratuita para clubes de fútbol australiano.',
+        //   description:
+        //     'App para clubes sénior de fútbol australiano. Me encargo de la consultoría técnica.',
+        //   type: 'Consultoría técnica',
+        //   sector: 'Deporte',
+        //   url: 'https://touchbase.au/',
+        //   preview: '/touchbase.jpg',
+        //   featured: false,
+        // },
         {
           name: 'Granite Hill Capital',
           shortName: 'Granite Hill Capital',
@@ -438,12 +438,10 @@ export const translations = {
       heading: 'Preguntas y respuestas',
       items: [
         {
-          // TODO(hunter): confirm this answer about pricing.
           question: '¿Cuánto cuesta?',
           answer: 'Depende del alcance. Cuéntame qué necesitas y te doy un presupuesto antes de empezar.',
         },
         {
-          // TODO(hunter): confirm this answer about timelines.
           question: '¿Cuánto tarda?',
           answer: 'También depende del alcance. Ves software funcionando en ciclos cortos durante todo el proceso.',
         },
@@ -452,7 +450,6 @@ export const translations = {
           answer: 'Yo. Hablas directamente con quien escribe tu código.',
         },
         {
-          // TODO(hunter): confirm the stack list and that you join existing codebases.
           question: '¿Con qué tecnologías trabajas?',
           answer: 'Sobre todo TypeScript, React, Next.js, Node y Postgres. También puedo trabajar con las que ya usas.',
         },
@@ -461,7 +458,6 @@ export const translations = {
           answer: 'Tuyo, todo.',
         },
         {
-          // TODO(hunter): confirm what support includes.
           question: '¿Qué pasa tras el lanzamiento?',
           answer: 'Sigo contigo para darte soporte: arreglos, mejoras y funciones nuevas cuando las necesites.',
         },

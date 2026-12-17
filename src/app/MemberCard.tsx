@@ -17,9 +17,6 @@ export function MemberCard() {
         <div className="overflow-hidden rounded-card bg-tram p-6 transition-transform duration-500 ease-out hover:-rotate-3">
           {/* Wider than the card: the photo has empty space around the face. */}
           <BinaryPortrait className="binary-portrait -mx-14 -mb-6 -mt-20 text-wattle" />
-          <p className="relative font-display text-2xl leading-none tracking-tight text-salt">
-            Hunter Johnstone
-          </p>
         </div>
       </div>
     </div>
