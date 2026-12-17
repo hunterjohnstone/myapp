@@ -3,18 +3,18 @@ import { SiteFooter, SiteNav } from '../Chrome'
 import { Motion } from '../Motion'
 import { ProjectCard } from '../ProjectCard'
 import { pageMetadata } from '../seo'
-import { getLocale, translations } from '../translation'
+import { getLocale, translations, type PageSearchParams } from '../translation'
 
 type Props = {
-  searchParams?: { lang?: string }
+  searchParams: PageSearchParams
 }
 
-export function generateMetadata({ searchParams }: Props): Metadata {
-  return pageMetadata({ path: '/projects', locale: getLocale(searchParams) })
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  return pageMetadata({ path: '/projects', locale: await getLocale(searchParams) })
 }
 
-export default function ProjectsPage({ searchParams }: Props) {
-  const locale = getLocale(searchParams)
+export default async function ProjectsPage({ searchParams }: Props) {
+  const locale = await getLocale(searchParams)
   const t = translations[locale]
 
   return (

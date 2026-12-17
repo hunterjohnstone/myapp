@@ -490,8 +490,13 @@ export type Locale = keyof typeof translations
 export type Translation = (typeof translations)[Locale]
 export type Project = Translation['projects']['items'][number]
 
-export function getLocale(searchParams?: { lang?: string }): Locale {
-  return searchParams?.lang?.toLowerCase() === 'es' ? 'es' : 'en'
+/** The query string a page receives. A repeated `?lang=` arrives as an array. */
+export type PageSearchParams = Promise<{ lang?: string | string[] }>
+
+export async function getLocale(searchParams: PageSearchParams): Promise<Locale> {
+  const { lang } = await searchParams
+  const value = Array.isArray(lang) ? lang[0] : lang
+  return value?.toLowerCase() === 'es' ? 'es' : 'en'
 }
 
 /** Keeps the visitor's language when linking between pages and sections. */
