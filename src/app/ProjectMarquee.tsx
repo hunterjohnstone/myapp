@@ -11,7 +11,7 @@ const bitMarks = [
 /** Slow strip of project names. Pauses on hover; wraps when motion is reduced. */
 export function ProjectMarquee({ projects }: { projects: Translation['projects']['items'] }) {
   return (
-    <div className="marquee -mx-5 mt-4 sm:mx-0" data-live>
+    <div className="marquee -mx-5 sm:mx-0" data-live>
       <div className="marquee__track font-display text-xl tracking-tight sm:text-2xl">
         {/* The second copy makes the loop seamless and is hidden from readers. */}
         {[false, true].map((copy) => (
