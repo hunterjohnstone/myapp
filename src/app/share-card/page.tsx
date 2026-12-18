@@ -1,14 +1,14 @@
 import { notFound } from 'next/navigation'
 import { MemberCard } from '../MemberCard'
-import { getLocale, translations } from '../translation'
+import { getLocale, translations, type PageSearchParams } from '../translation'
 
 // Template for the social share images; only available in development.
 // To update them, open /share-card and /share-card?lang=es at 1200x630 and save
 // the screenshots as public/share/share-en.png and share-es.png.
-export default function ShareCard({ searchParams }: { searchParams?: { lang?: string } }) {
+export default async function ShareCard({ searchParams }: { searchParams: PageSearchParams }) {
   // Reading searchParams first keeps this route dynamic, so production sends a
   // real 404 status rather than a prerendered page.
-  const locale = getLocale(searchParams)
+  const locale = await getLocale(searchParams)
   if (process.env.NODE_ENV === 'production') notFound()
 
   const t = translations[locale]

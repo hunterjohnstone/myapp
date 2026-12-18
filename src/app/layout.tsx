@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Figtree } from 'next/font/google'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { Analytics } from '@vercel/analytics/next'
@@ -25,7 +25,6 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: 'Hunter Johnstone' }],
   creator: 'Hunter Johnstone',
-  themeColor: colors.salt,
   icons: {
     icon: '/favicon.svg',
   },
@@ -35,13 +34,18 @@ export const metadata: Metadata = {
   },
 }
 
+export const viewport: Viewport = {
+  themeColor: colors.salt,
+}
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={figtree.variable}>
+    // The scroll attribute keeps page changes instant while in-page links glide.
+    <html lang="en" className={figtree.variable} data-scroll-behavior="smooth">
       <body className="bg-salt font-sans text-ink antialiased">
         {children}
         <SpeedInsights />

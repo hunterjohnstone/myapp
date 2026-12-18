@@ -36,7 +36,8 @@ export function ProjectCard({
             fill
             sizes={sizes}
             className="object-cover"
-            priority={priority}
+            preload={priority}
+            fetchPriority={priority ? 'high' : undefined}
           />
         ) : (
           <PortalGraphic className="absolute inset-0 h-full w-full bg-jacaranda" />

@@ -293,7 +293,6 @@ export default function BinaryPortrait({
     }
     // Primitive deps: `crop` is often an inline object, and an identity dep
     // would tear down and rebuild the whole scene on every parent render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src, cell, crop.x, crop.y, crop.w, crop.h])
 
   return (

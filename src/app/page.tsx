@@ -17,7 +17,7 @@ import { Steps } from './Steps'
 import { Testimonials } from './Testimonials'
 import { Wash } from './Wash'
 import { pageMetadata } from './seo'
-import { getLocale, localeHref, translations } from './translation'
+import { getLocale, localeHref, translations, type PageSearchParams } from './translation'
 import {
   EMAIL,
   GITHUB_LINK,
@@ -52,11 +52,11 @@ const structuredData = {
 } as const
 
 type HomeProps = {
-  searchParams?: { lang?: string }
+  searchParams: PageSearchParams
 }
 
-export function generateMetadata({ searchParams }: HomeProps): Metadata {
-  return pageMetadata({ path: '/', locale: getLocale(searchParams) })
+export async function generateMetadata({ searchParams }: HomeProps): Promise<Metadata> {
+  return pageMetadata({ path: '/', locale: await getLocale(searchParams) })
 }
 
 function Tile({
@@ -87,8 +87,8 @@ function Tile({
   )
 }
 
-export default function Home({ searchParams }: HomeProps) {
-  const locale = getLocale(searchParams)
+export default async function Home({ searchParams }: HomeProps) {
+  const locale = await getLocale(searchParams)
   const t = translations[locale]
   const featured = t.projects.items.filter((project) => project.featured)
   const quoteLink = emailLink(t.contact.emailSubject)
