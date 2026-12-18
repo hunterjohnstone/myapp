@@ -89,7 +89,7 @@ export const translations = {
           type: 'Mobile app',
           sector: 'Safety',
           url: 'https://walkaware.co.uk/',
-          preview: '/walkaware.jpg',
+          preview: '/work/walkaware.jpg',
           featured: true,
         },
         {
@@ -101,7 +101,7 @@ export const translations = {
           type: 'Web platform',
           sector: 'Healthcare',
           url: 'https://www.vcgs.org.au/',
-          preview: '/vcgs.png',
+          preview: '/work/vcgs.png',
           featured: true,
         },
         {
@@ -113,7 +113,7 @@ export const translations = {
           type: 'Corporate website',
           sector: 'Property',
           url: 'https://www.trenerryproperty.com.au/',
-          preview: '/trenerry.jpg',
+          preview: '/work/trenerry.jpg',
           featured: true,
         },
         {
@@ -139,7 +139,7 @@ export const translations = {
           type: 'Automation platform',
           sector: 'Travel',
           url: 'https://www.embassyalerts.com/',
-          preview: '/embassy.png',
+          preview: '/work/embassy.png',
           featured: false,
         },
         {
@@ -151,7 +151,7 @@ export const translations = {
           type: 'Website',
           sector: 'Construction',
           url: 'https://www.karisgroup.com.au/',
-          preview: '/karis.jpg',
+          preview: '/work/karis.jpg',
           featured: false,
         },
         // Touch Base is hidden for now: the work has only just started.
@@ -165,7 +165,7 @@ export const translations = {
         //   type: 'Technical consulting',
         //   sector: 'Sport',
         //   url: 'https://touchbase.au/',
-        //   preview: '/touchbase.jpg',
+        //   preview: '/work/touchbase.jpg',
         //   featured: false,
         // },
         {
@@ -177,7 +177,7 @@ export const translations = {
           type: 'Corporate website',
           sector: 'Real estate',
           url: 'https://www.granitehillcapital.com.au/',
-          preview: '/granite.png',
+          preview: '/work/granite.png',
           featured: false,
         },
         {
@@ -189,7 +189,7 @@ export const translations = {
           type: 'Mobile app',
           sector: 'Fitness',
           url: 'https://mova.madetomove.co.za/',
-          preview: '/mova.png',
+          preview: '/work/mova.png',
           featured: false,
         },
       ],
@@ -328,7 +328,7 @@ export const translations = {
           type: 'Aplicación móvil',
           sector: 'Seguridad',
           url: 'https://walkaware.co.uk/',
-          preview: '/walkaware.jpg',
+          preview: '/work/walkaware.jpg',
           featured: true,
         },
         {
@@ -340,7 +340,7 @@ export const translations = {
           type: 'Plataforma web',
           sector: 'Salud',
           url: 'https://www.vcgs.org.au/',
-          preview: '/vcgs.png',
+          preview: '/work/vcgs.png',
           featured: true,
         },
         {
@@ -352,7 +352,7 @@ export const translations = {
           type: 'Sitio corporativo',
           sector: 'Inmobiliaria',
           url: 'https://www.trenerryproperty.com.au/',
-          preview: '/trenerry.jpg',
+          preview: '/work/trenerry.jpg',
           featured: true,
         },
         {
@@ -376,7 +376,7 @@ export const translations = {
           type: 'Plataforma de automatización',
           sector: 'Viajes',
           url: 'https://www.embassyalerts.com/',
-          preview: '/embassy.png',
+          preview: '/work/embassy.png',
           featured: false,
         },
         {
@@ -388,7 +388,7 @@ export const translations = {
           type: 'Sitio web',
           sector: 'Construcción',
           url: 'https://www.karisgroup.com.au/',
-          preview: '/karis.jpg',
+          preview: '/work/karis.jpg',
           featured: false,
         },
         // Touch Base is hidden for now: the work has only just started.
@@ -402,7 +402,7 @@ export const translations = {
         //   type: 'Consultoría técnica',
         //   sector: 'Deporte',
         //   url: 'https://touchbase.au/',
-        //   preview: '/touchbase.jpg',
+        //   preview: '/work/touchbase.jpg',
         //   featured: false,
         // },
         {
@@ -414,7 +414,7 @@ export const translations = {
           type: 'Sitio corporativo',
           sector: 'Inmobiliaria',
           url: 'https://www.granitehillcapital.com.au/',
-          preview: '/granite.png',
+          preview: '/work/granite.png',
           featured: false,
         },
         {
@@ -426,7 +426,7 @@ export const translations = {
           type: 'Aplicación móvil',
           sector: 'Fitness',
           url: 'https://mova.madetomove.co.za/',
-          preview: '/mova.png',
+          preview: '/work/mova.png',
           featured: false,
         },
       ],
@@ -490,16 +490,12 @@ export type Locale = keyof typeof translations
 export type Translation = (typeof translations)[Locale]
 export type Project = Translation['projects']['items'][number]
 
-/** The query string a page receives. A repeated `?lang=` arrives as an array. */
-export type PageSearchParams = Promise<{ lang?: string | string[] }>
-
-export async function getLocale(searchParams: PageSearchParams): Promise<Locale> {
-  const { lang } = await searchParams
-  const value = Array.isArray(lang) ? lang[0] : lang
-  return value?.toLowerCase() === 'es' ? 'es' : 'en'
-}
-
-/** Keeps the visitor's language when linking between pages and sections. */
-export function localeHref(path: string, locale: Locale, hash = '') {
-  return `${path}${locale === 'es' ? '?lang=es' : ''}${hash}`
+/**
+ * The address of a page in one language: English at the path itself, Spanish
+ * under /es. Keeps the visitor's language when linking between pages and
+ * sections.
+ */
+export function localeHref(path: '/' | '/projects', locale: Locale, hash = '') {
+  const localized = locale === 'en' ? path : path === '/' ? '/es' : `/es${path}`
+  return `${localized}${hash}`
 }

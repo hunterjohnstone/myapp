@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import type { Metadata } from 'next'
 import { Mail, MessageCircle, Plus } from 'lucide-react'
 import {
   AutomationGraphic,
@@ -16,8 +15,7 @@ import { ProjectMarquee } from './ProjectMarquee'
 import { Steps } from './Steps'
 import { Testimonials } from './Testimonials'
 import { Wash } from './Wash'
-import { pageMetadata } from './seo'
-import { getLocale, localeHref, translations, type PageSearchParams } from './translation'
+import { localeHref, translations, type Locale } from './translation'
 import {
   EMAIL,
   GITHUB_LINK,
@@ -51,14 +49,6 @@ const structuredData = {
   image: `${SITE_URL}/share/share-en.png`,
 } as const
 
-type HomeProps = {
-  searchParams: PageSearchParams
-}
-
-export async function generateMetadata({ searchParams }: HomeProps): Promise<Metadata> {
-  return pageMetadata({ path: '/', locale: await getLocale(searchParams) })
-}
-
 function Tile({
   className,
   title,
@@ -87,8 +77,8 @@ function Tile({
   )
 }
 
-export default async function Home({ searchParams }: HomeProps) {
-  const locale = await getLocale(searchParams)
+/** The home page in one language. Served at / and /es. */
+export function HomePage({ locale }: { locale: Locale }) {
   const t = translations[locale]
   const featured = t.projects.items.filter((project) => project.featured)
   const quoteLink = emailLink(t.contact.emailSubject)
