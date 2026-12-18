@@ -1,9 +1,10 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  hunterjohnstone.com: a private S3 bucket served through CloudFront, and the Route 53 zone that
-  carries the domain's DNS. Optionally, an IAM role that only the GitHub repository's main
-  branch can assume (OIDC), so GitHub can deploy without stored AWS keys. The pipeline creates
-  and updates this stack itself (.github/workflows/deploy.yml).
+  hunterjohnstone.com: a private S3 bucket served through CloudFront, the Route 53 zone that
+  carries the domain's DNS, and the function that emails requests from the quote form.
+  Optionally, an IAM role that only the GitHub repository's main branch can assume (OIDC), so
+  GitHub can deploy without stored AWS keys. The pipeline creates and updates this stack itself
+  (.github/workflows/deploy.yml).
 
 Parameters:
   GitHubOidc:
@@ -59,6 +60,12 @@ Parameters:
     Type: String
     Default: ''
     Description: Optional TXT record on the bare domain, e.g. a google-site-verification value.
+  QuoteEmail:
+    Type: String
+    Default: ''
+    Description: >-
+      Optional. The address the site's quote form sends requests to. Needs ZoneName: the emails
+      are sent as quotes@ that domain. Blank leaves the form's function out.
 
 Conditions:
   UseOidc: !Not [!Equals [!Ref GitHubOidc, none]]
@@ -70,6 +77,7 @@ Conditions:
   ZoneServesSite: !And [!Condition HasZone, !Condition HasDomain]
   HasFormerHosts: !And [!Condition HasZone, !Not [!Equals [!Ref FormerHostTarget, '']]]
   HasApexTxt: !And [!Condition HasZone, !Not [!Equals [!Ref ApexTxtRecord, '']]]
+  HasQuoteForm: !And [!Condition HasZone, !Not [!Equals [!Ref QuoteEmail, '']]]
 
 Resources:
   SiteBucket:
@@ -234,6 +242,30 @@ Resources:
             DomainName: !GetAtt SiteBucket.RegionalDomainName
             OriginAccessControlId: !GetAtt OriginAccessControl.Id
             S3OriginConfig: { OriginAccessIdentity: '' }
+          - !If
+            - HasQuoteForm
+            - Id: quote
+              # The function's address is https://<host>/; CloudFront wants the host alone.
+              DomainName: !Select [2, !Split ['/', !GetAtt QuoteFunctionUrl.FunctionUrl]]
+              OriginAccessControlId: !GetAtt QuoteOriginAccessControl.Id
+              CustomOriginConfig: { OriginProtocolPolicy: https-only, OriginSSLProtocols: [TLSv1.2] }
+            - !Ref AWS::NoValue
+        # The quote form posts here. Being on the site's own address, it needs no exception in
+        # the content security policy above.
+        CacheBehaviors: !If
+          - HasQuoteForm
+          - - PathPattern: /api/quote
+              TargetOriginId: quote
+              # why not redirect-to-https: a redirected POST arrives as a GET, without its form.
+              ViewerProtocolPolicy: https-only
+              # CloudFront only offers POST as part of this full set.
+              AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+              # Managed-CachingDisabled, and Managed-AllViewerExceptHostHeader: the function
+              # gets the request as sent, and its answers are never kept.
+              CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+              OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+              ResponseHeadersPolicyId: !Ref SecurityHeaders
+          - !Ref AWS::NoValue
         DefaultCacheBehavior:
           TargetOriginId: site
           ViewerProtocolPolicy: redirect-to-https
@@ -344,6 +376,140 @@ Resources:
       TTL: '300'
       ResourceRecords: [!Sub '"${ApexTxtRecord}"']
 
+  # The quote form. The page posts to /api/quote, CloudFront hands that to this function, and
+  # the function emails the request to QuoteEmail through SES.
+  # The function's code is infra/quote/index.mjs. The pipeline uploads it after every deploy;
+  # the line of code below only answers until the first upload.
+  QuoteFunction:
+    Type: AWS::Lambda::Function
+    Condition: HasQuoteForm
+    Properties:
+      Description: Emails a request from the site's quote form
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      Handler: index.handler
+      Role: !GetAtt QuoteFunctionRole.Arn
+      Timeout: 10
+      MemorySize: 128
+      Environment:
+        Variables:
+          QUOTE_TO: !Ref QuoteEmail
+          QUOTE_FROM: !Sub 'Quote form <quotes@${ZoneName}>'
+      Code:
+        ZipFile: |
+          exports.handler = async () => ({
+            statusCode: 503,
+            headers: { 'content-type': 'application/json' },
+            body: '{"ok":false,"error":"not-deployed"}',
+          })
+
+  QuoteFunctionRole:
+    Type: AWS::IAM::Role
+    Condition: HasQuoteForm
+    Properties:
+      Description: Lets the quote form's function write its log and send its emails
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: send-quote-emails
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ses:SendEmail
+                # why both: a new SES account also checks permission on the address it sends to.
+                Resource:
+                  - !Sub 'arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/${ZoneName}'
+                  - !Sub 'arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/${QuoteEmail}'
+
+  # The function has an address of its own, which only this site's CloudFront may call: the
+  # address demands a signed request (AWS_IAM), CloudFront signs (the access control), and the
+  # two permissions name this distribution as the only signer allowed.
+  QuoteFunctionUrl:
+    Type: AWS::Lambda::Url
+    Condition: HasQuoteForm
+    Properties:
+      TargetFunctionArn: !GetAtt QuoteFunction.Arn
+      AuthType: AWS_IAM
+
+  QuoteOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Condition: HasQuoteForm
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AWS::StackName}-quote-oac'
+        OriginAccessControlOriginType: lambda
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  QuoteUrlPermission:
+    Type: AWS::Lambda::Permission
+    Condition: HasQuoteForm
+    Properties:
+      FunctionName: !GetAtt QuoteFunction.Arn
+      Action: lambda:InvokeFunctionUrl
+      FunctionUrlAuthType: AWS_IAM
+      Principal: cloudfront.amazonaws.com
+      SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+
+  # why a second one: since late 2025 a function address needs this permission as well.
+  QuoteInvokePermission:
+    Type: AWS::Lambda::Permission
+    Condition: HasQuoteForm
+    Properties:
+      FunctionName: !GetAtt QuoteFunction.Arn
+      Action: lambda:InvokeFunction
+      InvokedViaFunctionUrl: true
+      Principal: cloudfront.amazonaws.com
+      SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+
+  # The emails are sent as quotes@<the domain>. The three records below prove the domain to SES
+  # and let it sign the mail as the domain's, which keeps it out of spam folders.
+  QuoteSenderIdentity:
+    Type: AWS::SES::EmailIdentity
+    Condition: HasQuoteForm
+    Properties:
+      EmailIdentity: !Ref ZoneName
+      DkimSigningAttributes: { NextSigningKeyLength: RSA_2048_BIT }
+
+  # why: a new SES account may only send to addresses it has checked. Creating this makes AWS
+  # email QuoteEmail a link, and requests can't be delivered until that link is clicked.
+  QuoteRecipientIdentity:
+    Type: AWS::SES::EmailIdentity
+    Condition: HasQuoteForm
+    Properties:
+      EmailIdentity: !Ref QuoteEmail
+
+  QuoteMailRecords:
+    Type: AWS::Route53::RecordSetGroup
+    Condition: HasQuoteForm
+    Properties:
+      HostedZoneId: !Ref HostedZone
+      RecordSets:
+        - Name: !GetAtt QuoteSenderIdentity.DkimDNSTokenName1
+          Type: CNAME
+          TTL: '1800'
+          ResourceRecords: [!GetAtt QuoteSenderIdentity.DkimDNSTokenValue1]
+        - Name: !GetAtt QuoteSenderIdentity.DkimDNSTokenName2
+          Type: CNAME
+          TTL: '1800'
+          ResourceRecords: [!GetAtt QuoteSenderIdentity.DkimDNSTokenValue2]
+        - Name: !GetAtt QuoteSenderIdentity.DkimDNSTokenName3
+          Type: CNAME
+          TTL: '1800'
+          ResourceRecords: [!GetAtt QuoteSenderIdentity.DkimDNSTokenValue3]
+        # Tells mail providers the domain signs its mail. "none" asks them to change nothing.
+        - Name: !Sub '_dmarc.${ZoneName}'
+          Type: TXT
+          TTL: '1800'
+          ResourceRecords: ['"v=DMARC1; p=none"']
+
   GitHubOidcProvider:
     Type: AWS::IAM::OIDCProvider
     Condition: CreateOidc
@@ -406,6 +572,10 @@ Outputs:
     Condition: HasDomain
     Description: The domain CloudFront answers for. Absent until the domain is attached.
     Value: !Ref DomainName
+  QuoteFunctionName:
+    Condition: HasQuoteForm
+    Description: The pipeline uploads infra/quote/index.mjs to this function
+    Value: !Ref QuoteFunction
   DeployRoleArn:
     Condition: UseOidc
     Value: !GetAtt DeployRole.Arn

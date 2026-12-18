@@ -231,13 +231,21 @@ export const translations = {
     },
     contact: {
       heading: 'Got something that needs building?',
-      detail: "Send a few lines on what you need and I'll reply with a quote or a question:",
+      detail: "Send a few lines on what you need and I'll reply with a quote or a question.",
       emailSubject: 'Quote request',
+      form: {
+        name: 'Name',
+        email: 'Email',
+        message: 'What do you need?',
+        send: 'Send request',
+        sending: 'Sending…',
+        sent: "Sent. I'll reply by email.",
+        // Followed by the email address.
+        failed: "That didn't send. Email me instead:",
+      },
     },
     ctas: {
       quote: 'Request a quote',
-      whatsapp: 'WhatsApp',
-      email: 'Email me',
     },
     localeSwitch: {
       label: 'Language',
@@ -467,13 +475,20 @@ export const translations = {
     },
     contact: {
       heading: '¿Tienes algo que construir?',
-      detail: 'Escríbeme unas líneas sobre lo que necesitas y te respondo con un presupuesto o una pregunta:',
+      detail: 'Escríbeme unas líneas sobre lo que necesitas y te respondo con un presupuesto o una pregunta.',
       emailSubject: 'Solicitud de presupuesto',
+      form: {
+        name: 'Nombre',
+        email: 'Correo electrónico',
+        message: '¿Qué necesitas?',
+        send: 'Enviar solicitud',
+        sending: 'Enviando…',
+        sent: 'Enviado. Te respondo por correo.',
+        failed: 'No se pudo enviar. Mejor escríbeme a:',
+      },
     },
     ctas: {
       quote: 'Pedir presupuesto',
-      whatsapp: 'WhatsApp',
-      email: 'Escríbeme',
     },
     localeSwitch: {
       label: 'Idioma',

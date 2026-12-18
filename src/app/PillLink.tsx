@@ -18,8 +18,16 @@ type Props = {
   size?: keyof typeof sizes
 }
 
+/** The pill's look, for the few buttons that aren't links. */
+export function pillClass(
+  variant: keyof typeof variants = 'primary',
+  size: keyof typeof sizes = 'lg',
+) {
+  return `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-[background-color,color,transform] duration-200 active:scale-95 ${variants[variant]} ${sizes[size]}`
+}
+
 export function PillLink({ href, children, variant = 'primary', size = 'lg' }: Props) {
-  const className = `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-[background-color,color,transform] duration-200 active:scale-95 ${variants[variant]} ${sizes[size]}`
+  const className = pillClass(variant, size)
 
   if (href.startsWith('/')) {
     return (

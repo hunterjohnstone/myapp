@@ -36,6 +36,8 @@ env:
   SITE_DOMAIN: hunterjohnstone.com
   # A record the domain already had at its former DNS host; it proves the domain to Google.
   SITE_TXT: google-site-verification=J2qIcQec3UmnDIOtbNy8bFtM0hypx2pffVqU9MWhi7w
+  # Where the quote form sends requests. The address is already on the site's contact section.
+  SITE_QUOTE_EMAIL: hunterjohnst1@gmail.com
 
 jobs:
   build:
@@ -48,6 +50,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
       - uses: actions/upload-artifact@v4
         with:
@@ -107,7 +110,7 @@ jobs:
           # why check first: creating the zone without Route 53 access would fail the whole
           # deploy, and a failed first deploy leaves a stack that has to be deleted by hand.
           if aws route53 list-hosted-zones --max-items 1 > /dev/null 2>&1; then
-            zone=(--parameter-overrides "ZoneName=$SITE_DOMAIN" "ApexTxtRecord=$SITE_TXT")
+            zone=(--parameter-overrides "ZoneName=$SITE_DOMAIN" "ApexTxtRecord=$SITE_TXT" "QuoteEmail=$SITE_QUOTE_EMAIL")
           else
             echo "::warning title=DNS zone left out::The deploy user can't use Route 53. Add the AmazonRoute53FullAccess policy to it, then re-run this workflow (README, Domain)."
           fi
@@ -131,6 +134,17 @@ jobs:
           echo "bucket=$(out BucketName)" >> "$GITHUB_OUTPUT"
           echo "distribution=$(out DistributionId)" >> "$GITHUB_OUTPUT"
           echo "domain=$(out DistributionDomain)" >> "$GITHUB_OUTPUT"
+          echo "quote=$(out QuoteFunctionName | sed '/^None$/d')" >> "$GITHUB_OUTPUT"
+
+      # The template only holds a placeholder for the function's code; this puts the real code
+      # in. It runs before the pages are uploaded, so the form never appears ahead of what answers it.
+      - name: Upload the quote form's function
+        if: steps.aws.outputs.mode != 'none' && steps.stack.outputs.quote != ''
+        run: |
+          zip -q -j quote.zip infra/quote/index.mjs
+          aws lambda update-function-code --function-name "${{ steps.stack.outputs.quote }}" \
+            --zip-file fileb://quote.zip > /dev/null
+          aws lambda wait function-updated --function-name "${{ steps.stack.outputs.quote }}"
 
       # Scripts, styles and fonts first and pages last, so a visitor never gets a page whose
       # files aren't there yet. Everything under _next/ has a hash of its contents in its name.
