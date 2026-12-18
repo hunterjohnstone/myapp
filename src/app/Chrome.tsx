@@ -18,7 +18,8 @@ const languageOptions: Array<{ code: Locale; shortLabel: string; name: string }>
 type ChromeProps = {
   t: Translation
   locale: Locale
-  basePath: string
+  /** The page's English address; the toggle links to it in each language. */
+  basePath: '/' | '/projects'
 }
 
 function LanguageToggle({ t, locale, basePath }: ChromeProps) {

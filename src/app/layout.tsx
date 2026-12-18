@@ -38,6 +38,21 @@ export const viewport: Viewport = {
   themeColor: colors.salt,
 }
 
+// Vercel's visitor stats only work on Vercel, so other hosts leave them out.
+const onVercel = process.env.VERCEL === '1'
+
+// Spanish used to live at ?lang=es. A file host can't read that, so old links
+// are sent on to /es here, before the English page shows.
+const oldSpanishLinks = `(function () {
+  var query = new URLSearchParams(location.search)
+  if ((query.get('lang') || '').toLowerCase() !== 'es') return
+  var path = location.pathname.replace(/\\/$/, '')
+  if (/^\\/es(\\/|$)/.test(path)) return
+  query.delete('lang')
+  var rest = query.toString()
+  location.replace('/es' + path + (rest ? '?' + rest : '') + location.hash)
+})()`
+
 export default function RootLayout({
   children,
 }: {
@@ -46,10 +61,17 @@ export default function RootLayout({
   return (
     // The scroll attribute keeps page changes instant while in-page links glide.
     <html lang="en" className={figtree.variable} data-scroll-behavior="smooth">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: oldSpanishLinks }} />
+      </head>
       <body className="bg-salt font-sans text-ink antialiased">
         {children}
-        <SpeedInsights />
-        <Analytics />
+        {onVercel && (
+          <>
+            <SpeedInsights />
+            <Analytics />
+          </>
+        )}
       </body>
     </html>
   )

@@ -1,20 +1,10 @@
-import type { Metadata } from 'next'
-import { SiteFooter, SiteNav } from '../Chrome'
-import { Motion } from '../Motion'
-import { ProjectCard } from '../ProjectCard'
-import { pageMetadata } from '../seo'
-import { getLocale, translations, type PageSearchParams } from '../translation'
+import { SiteFooter, SiteNav } from './Chrome'
+import { Motion } from './Motion'
+import { ProjectCard } from './ProjectCard'
+import { translations, type Locale } from './translation'
 
-type Props = {
-  searchParams: PageSearchParams
-}
-
-export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  return pageMetadata({ path: '/projects', locale: await getLocale(searchParams) })
-}
-
-export default async function ProjectsPage({ searchParams }: Props) {
-  const locale = await getLocale(searchParams)
+/** The full project list in one language. Served at /projects and /es/projects. */
+export function ProjectsPage({ locale }: { locale: Locale }) {
   const t = translations[locale]
 
   return (
