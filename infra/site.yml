@@ -1,9 +1,9 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  hunterjohnstone.com: a private S3 bucket served through CloudFront. Optionally, an IAM role
-  that only the GitHub repository's main branch can assume (OIDC), so GitHub can deploy without
-  stored AWS keys. The pipeline creates and updates this stack itself
-  (.github/workflows/deploy.yml).
+  hunterjohnstone.com: a private S3 bucket served through CloudFront, and the Route 53 zone that
+  carries the domain's DNS. Optionally, an IAM role that only the GitHub repository's main
+  branch can assume (OIDC), so GitHub can deploy without stored AWS keys. The pipeline creates
+  and updates this stack itself (.github/workflows/deploy.yml).
 
 Parameters:
   GitHubOidc:
@@ -37,12 +37,39 @@ Parameters:
     Type: String
     Default: ''
     Description: ACM certificate in us-east-1 covering DomainName and every AlternateDomainName. Required when DomainName is set.
+  ZoneName:
+    Type: String
+    Default: ''
+    AllowedPattern: '^[a-z0-9.-]*$'
+    Description: >-
+      Optional, the bare domain, e.g. hunterjohnstone.com. Creates a Route 53 zone for its DNS.
+      Until DomainName is set, the zone's records point where the domain pointed before, so
+      changing the nameservers at the registrar changes nothing a visitor sees.
+  FormerAddress:
+    Type: String
+    Default: 76.76.21.21
+    Description: Where the bare domain and www point until DomainName is set. The default is Vercel's address.
+  FormerHostTarget:
+    Type: String
+    Default: cname.vercel-dns.com
+    Description: >-
+      Where every other name under the domain points, as a wildcard, the way it did while Vercel
+      ran the DNS. They stay there when the site moves. Blank removes the wildcard.
+  ApexTxtRecord:
+    Type: String
+    Default: ''
+    Description: Optional TXT record on the bare domain, e.g. a google-site-verification value.
 
 Conditions:
   UseOidc: !Not [!Equals [!Ref GitHubOidc, none]]
   CreateOidc: !Equals [!Ref GitHubOidc, create-provider]
   HasDomain: !Not [!Equals [!Ref DomainName, '']]
   HasAltDomain: !And [!Condition HasDomain, !Not [!Equals [!Ref AlternateDomainName, '']]]
+  HasZone: !Not [!Equals [!Ref ZoneName, '']]
+  # The zone's records point at CloudFront: there is a zone, and the domain is attached.
+  ZoneServesSite: !And [!Condition HasZone, !Condition HasDomain]
+  HasFormerHosts: !And [!Condition HasZone, !Not [!Equals [!Ref FormerHostTarget, '']]]
+  HasApexTxt: !And [!Condition HasZone, !Not [!Equals [!Ref ApexTxtRecord, '']]]
 
 Resources:
   SiteBucket:
@@ -223,6 +250,100 @@ Resources:
           - { ErrorCode: 403, ResponseCode: 404, ResponsePagePath: /404.html, ErrorCachingMinTTL: 60 }
           - { ErrorCode: 404, ResponseCode: 404, ResponsePagePath: /404.html, ErrorCachingMinTTL: 60 }
 
+  # The domain's DNS. It moves in two steps, so the site never goes dark:
+  #   1. The zone starts as a copy of the DNS the domain had before. The registrar is then
+  #      pointed at the zone's nameservers (the NameServers output), which changes nothing.
+  #   2. Setting DomainName (with its certificate) points the bare domain and www at CloudFront.
+  #      Clearing DomainName points them back.
+  # infra/domain.sh does step 2, and checks step 1 has happened first.
+  #
+  # why Retain: the registrar points at this zone's own four nameservers, and a new zone would
+  # get different ones. Losing the zone takes the domain down until the registrar is changed again.
+  HostedZone:
+    Type: AWS::Route53::HostedZone
+    Condition: HasZone
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Ref ZoneName
+      HostedZoneConfig:
+        Comment: !Sub 'Managed by the ${AWS::StackName} stack'
+
+  # Z2FDTNDATAQYW2 is the fixed zone id Route 53 uses for every CloudFront distribution.
+  ApexRecord:
+    Type: AWS::Route53::RecordSet
+    Condition: HasZone
+    Properties:
+      HostedZoneId: !Ref HostedZone
+      Name: !Ref ZoneName
+      Type: A
+      AliasTarget: !If
+        - HasDomain
+        - { DNSName: !GetAtt Distribution.DomainName, HostedZoneId: Z2FDTNDATAQYW2 }
+        - !Ref AWS::NoValue
+      TTL: !If [HasDomain, !Ref AWS::NoValue, '300']
+      ResourceRecords: !If [HasDomain, !Ref AWS::NoValue, [!Ref FormerAddress]]
+
+  ApexRecordIpv6:
+    Type: AWS::Route53::RecordSet
+    Condition: ZoneServesSite
+    Properties:
+      HostedZoneId: !Ref HostedZone
+      Name: !Ref ZoneName
+      Type: AAAA
+      AliasTarget: { DNSName: !GetAtt Distribution.DomainName, HostedZoneId: Z2FDTNDATAQYW2 }
+
+  # www is on the certificate and among the distribution's names; CloudFront redirects it to the
+  # bare domain, as the former host did.
+  # why www has its own record before the move, and isn't left to the wildcard below: when a
+  # certificate is requested, the rules for who may issue it are looked up through a CNAME, and
+  # cname.vercel-dns.com's rules (its CAA records) leave Amazon out. The certificate for www
+  # would be refused.
+  WwwRecord:
+    Type: AWS::Route53::RecordSet
+    Condition: HasZone
+    Properties:
+      HostedZoneId: !Ref HostedZone
+      Name: !Sub 'www.${ZoneName}'
+      Type: A
+      AliasTarget: !If
+        - HasDomain
+        - { DNSName: !GetAtt Distribution.DomainName, HostedZoneId: Z2FDTNDATAQYW2 }
+        - !Ref AWS::NoValue
+      TTL: !If [HasDomain, !Ref AWS::NoValue, '300']
+      ResourceRecords: !If [HasDomain, !Ref AWS::NoValue, [!Ref FormerAddress]]
+
+  WwwRecordIpv6:
+    Type: AWS::Route53::RecordSet
+    Condition: ZoneServesSite
+    Properties:
+      HostedZoneId: !Ref HostedZone
+      Name: !Sub 'www.${ZoneName}'
+      Type: AAAA
+      AliasTarget: { DNSName: !GetAtt Distribution.DomainName, HostedZoneId: Z2FDTNDATAQYW2 }
+
+  # why: Vercel's DNS answered for every other name under the domain. This keeps any of them that
+  # is in use working after the move. Clear FormerHostTarget once nothing under the domain uses Vercel.
+  OtherNamesRecord:
+    Type: AWS::Route53::RecordSet
+    Condition: HasFormerHosts
+    Properties:
+      HostedZoneId: !Ref HostedZone
+      Name: !Sub '*.${ZoneName}'
+      Type: CNAME
+      TTL: '300'
+      ResourceRecords: [!Ref FormerHostTarget]
+
+  ApexTxt:
+    Type: AWS::Route53::RecordSet
+    Condition: HasApexTxt
+    Properties:
+      HostedZoneId: !Ref HostedZone
+      Name: !Ref ZoneName
+      Type: TXT
+      TTL: '300'
+      ResourceRecords: [!Sub '"${ApexTxtRecord}"']
+
   GitHubOidcProvider:
     Type: AWS::IAM::OIDCProvider
     Condition: CreateOidc
@@ -272,8 +393,19 @@ Outputs:
   DistributionId:
     Value: !Ref Distribution
   DistributionDomain:
-    Description: Point the domain's DNS here (CNAME, or Route 53 alias)
+    Description: The site's cloudfront.net address
     Value: !GetAtt Distribution.DomainName
+  HostedZoneId:
+    Condition: HasZone
+    Value: !Ref HostedZone
+  NameServers:
+    Condition: HasZone
+    Description: Set these as the domain's nameservers at its registrar
+    Value: !Join [' ', !GetAtt HostedZone.NameServers]
+  AttachedDomain:
+    Condition: HasDomain
+    Description: The domain CloudFront answers for. Absent until the domain is attached.
+    Value: !Ref DomainName
   DeployRoleArn:
     Condition: UseOidc
     Value: !GetAtt DeployRole.Arn

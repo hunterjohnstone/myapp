@@ -30,8 +30,8 @@ npm start        # serves out/ the way the host does
 ## Deploying
 
 Every push to `main` runs `.github/workflows/deploy.yml`. It builds the site, then creates or
-updates the AWS hosting (`infra/site.yml`: a private S3 bucket behind CloudFront, stack
-`hunterjohnstone-site` in Sydney, `ap-southeast-2`) and uploads the build. Scripts, styles and
+updates the AWS hosting (`infra/site.yml`: a private S3 bucket behind CloudFront and the domain's
+DNS zone, stack `hunterjohnstone-site` in Sydney, `ap-southeast-2`) and uploads the build. Scripts, styles and
 fonts are cached for a year, images for 30 days, and pages are always revalidated. Until AWS
 access is added, the build still runs and the deploy job just leaves a notice saying what to add.
 
@@ -41,16 +41,16 @@ Pull requests are built and linted but never published.
 
 1. In AWS, create an IAM user (for example `hunterjohnstone-github-deploy`) with these AWS managed
    policies: `AWSCloudFormationFullAccess`, `AmazonS3FullAccess`, `CloudFrontFullAccess`,
-   `AWSCertificateManagerFullAccess`. Then create an access key for it.
+   `AWSCertificateManagerFullAccess`, `AmazonRoute53FullAccess`. Then create an access key for it.
 2. In GitHub, go to the repository > Settings > Secrets and variables > Actions > New repository
    secret, and add `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
 3. Go to Actions > Build and deploy > Run workflow. The first run creates CloudFront, which takes
    about 10 minutes. The run summary shows the site's `https://xxxx.cloudfront.net` address.
 
-**Keyless alternative:** deploy `infra/site.yml` once with `GitHubOidc=create-provider` and
-`GitHubRepo=<owner>/<repo>`, then set the repository variable `AWS_DEPLOY_ROLE_ARN` to the
-`DeployRoleArn` output and delete the key secrets. GitHub then signs in with short-lived OIDC
-tokens instead of a stored key.
+**Keyless alternative (not finished):** `infra/site.yml` can create a role that GitHub signs in
+to without a stored key (`GitHubOidc=create-provider`). That role can only upload files and
+refresh CloudFront. The workflow also updates the hosting, which the role isn't allowed to do, so
+deploys need the access key for now.
 
 If the first deploy fails partway, CloudFormation leaves `hunterjohnstone-site` in
 `ROLLBACK_COMPLETE`. Delete that stack in the AWS console (CloudFormation > Stacks), then re-run
@@ -59,25 +59,34 @@ the workflow.
 ## Domain
 
 Not moved yet: `hunterjohnstone.com` still points at Vercel, which keeps building this repository
-until its project there is disconnected. To move it:
+until its project there is disconnected. The move is four steps, and visitors see no change until
+the third.
 
-1. Request a certificate in ACM in **us-east-1** covering `hunterjohnstone.com` and
-   `www.hunterjohnstone.com`, and add the DNS records it asks for.
-2. Give the stack the domain once; every later deploy keeps it:
+1. **Create the DNS zone.** Give the deploy user the `AmazonRoute53FullAccess` policy (IAM > Users
+   > the user > Add permissions) and run the workflow. It creates a Route 53 zone that is a copy
+   of the domain's DNS at Vercel. The run summary lists the zone's four nameservers.
+2. **Switch the nameservers.** Where the domain is managed, replace Vercel's two nameservers with
+   those four. The registry lists Name.com as the registrar, which is also what a domain bought
+   through Vercel shows; for one of those the setting is in Vercel, under Domains > the domain >
+   Nameservers. The zone still points at Vercel, so the live site carries on as before. The run
+   summary of any later deploy says whether the change has gone through.
+3. **Attach the domain.** Check the site at its `cloudfront.net` address first. Then go to Actions
+   > Build and deploy > Run workflow and set Domain to `attach`. The run requests the HTTPS
+   certificate (`infra/certificate.yml`, in us-east-1 because CloudFront only takes certificates
+   from there) and points the domain and `www` at CloudFront. From then on `www` and the
+   `cloudfront.net` address redirect to `https://hunterjohnstone.com`, keeping the path.
+4. **Disconnect the Vercel project**, at least two days after step 2. Until then some networks
+   still remember the old nameservers and send visitors to Vercel. After that, the wildcard
+   record and the `Former...` parameters in `infra/site.yml` can go. If the domain was bought
+   through Vercel, keep it in the Vercel account: its registration and renewal live there until
+   it is transferred to another registrar.
 
-   ```bash
-   aws cloudformation deploy --region ap-southeast-2 --stack-name hunterjohnstone-site \
-     --template-file infra/site.yml --capabilities CAPABILITY_IAM \
-     --parameter-overrides DomainName=hunterjohnstone.com \
-     AlternateDomainName=www.hunterjohnstone.com CertificateArn=<the certificate's ARN>
-   ```
+`attach` refuses to run until the registrar lists the zone's nameservers, because AWS can't check
+the domain for the certificate before that. To go back, run the workflow with Domain set to
+`detach`: the domain points at Vercel again, which only helps while the Vercel project exists.
 
-3. Point both names at the stack's `DistributionDomain` output. The main address has no `www`,
-   and a bare domain can't be a CNAME, so the DNS host has to offer an alias record for it
-   (Route 53 alias, or ANAME/ALIAS elsewhere).
-
-CloudFront then redirects `www` and its own `cloudfront.net` address to
-`https://hunterjohnstone.com`, keeping the path.
+The zone's records are in `infra/site.yml`. Add or change records there rather than in the AWS
+console, so the template stays the full list. `infra/domain.sh` does the attaching and detaching.
 
 ## What the host does with addresses
 
