@@ -3,8 +3,10 @@
 //
 // A file host only hands back files, so these are the rules it has to follow:
 // - /es and /projects are the files es.html and projects.html
-// - a trailing slash is redirected away, so each page has one address
+// - /es/ and /es.html are redirected to /es, so each page has one address
+// - /?lang=es, where Spanish used to live, is redirected to /es
 // - anything missing gets 404.html with a 404 status
+// The CloudFront function in infra/site.yml has the same rules; change them together.
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -46,8 +48,21 @@ createServer(async (request, response) => {
     pathname = '/404'
   }
 
-  if (pathname.length > 1 && pathname.endsWith('/')) {
-    response.writeHead(308, { location: pathname.slice(0, -1) + url.search })
+  let to = pathname
+  const query = new URLSearchParams(url.search)
+  const oldSpanish =
+    (query.get('lang') ?? '').toLowerCase() === 'es' && !/^\/es(\/|$)/.test(pathname)
+  if (oldSpanish) {
+    to = '/es' + (pathname === '/' ? '' : pathname)
+    query.delete('lang')
+  }
+  if (to.endsWith('/index.html')) to = to.slice(0, -10)
+  else if (to.endsWith('.html')) to = to.slice(0, -5)
+  if (to.length > 1 && to.endsWith('/')) to = to.slice(0, -1)
+
+  if (to !== pathname) {
+    const rest = query.toString()
+    response.writeHead(301, { location: to + (rest ? `?${rest}` : '') })
     response.end()
     return
   }
