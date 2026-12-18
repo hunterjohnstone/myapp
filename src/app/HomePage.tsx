@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Mail, MessageCircle, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import {
   AutomationGraphic,
   SupportGraphic,
@@ -12,17 +12,12 @@ import { Motion } from './Motion'
 import { PillLink } from './PillLink'
 import { ProjectCard } from './ProjectCard'
 import { ProjectMarquee } from './ProjectMarquee'
+import { QuoteForm } from './QuoteForm'
 import { Steps } from './Steps'
 import { Testimonials } from './Testimonials'
 import { Wash } from './Wash'
 import { localeHref, translations, type Locale } from './translation'
-import {
-  EMAIL,
-  GITHUB_LINK,
-  SITE_URL,
-  WHATSAPP_LINK,
-  emailLink,
-} from './site'
+import { EMAIL, GITHUB_LINK, SITE_URL } from './site'
 
 const structuredData = {
   '@context': 'https://schema.org',
@@ -81,7 +76,6 @@ function Tile({
 export function HomePage({ locale }: { locale: Locale }) {
   const t = translations[locale]
   const featured = t.projects.items.filter((project) => project.featured)
-  const quoteLink = emailLink(t.contact.emailSubject)
 
   return (
     <div lang={locale} className="overflow-x-clip">
@@ -237,39 +231,31 @@ export function HomePage({ locale }: { locale: Locale }) {
           aria-labelledby="contact-heading"
           data-reveal="card"
           data-live
-          className="relative isolate overflow-hidden rounded-card bg-wattle px-7 py-14 sm:px-12 sm:py-20 lg:px-20 lg:py-28"
+          // why overflow-clip as well: the wash is larger than the card, and a box that is only
+          // "hidden" can still be scrolled sideways, e.g. by dragging to select text in the form.
+          // Browsers that don't know "clip" keep "hidden".
+          className="relative isolate overflow-hidden overflow-clip rounded-card bg-wattle px-5 py-12 sm:px-12 sm:py-20 lg:px-14 lg:py-24 xl:px-20"
         >
           <Wash name="wattle" />
           <span
             aria-hidden="true"
             className="absolute inset-0 -z-10 bg-gradient-to-r from-wattle/85 from-20% to-transparent to-65%"
           />
-          <h2
-            id="contact-heading"
-            className="relative max-w-[13ch] font-display text-[clamp(2.5rem,5.2vw,4.75rem)] leading-[0.95] tracking-[-0.035em]"
-          >
-            {t.contact.heading}
-          </h2>
-          {/* The address is written out because mail links do nothing for people
-              who only use webmail. */}
-          <p className="relative mt-7 max-w-[29rem] text-lg leading-normal">
-            {t.contact.detail}{' '}
-            <a
-              href={quoteLink}
-              className="font-semibold underline decoration-2 underline-offset-4 [overflow-wrap:anywhere]"
-            >
-              {EMAIL}
-            </a>
-          </p>
-          <div className="relative mt-8 flex flex-wrap gap-3">
-            <PillLink href={quoteLink}>
-              <Mail aria-hidden="true" size={19} strokeWidth={2.5} />
-              {t.ctas.email}
-            </PillLink>
-            <PillLink href={WHATSAPP_LINK} variant="secondary">
-              <MessageCircle aria-hidden="true" size={19} strokeWidth={2.5} />
-              {t.ctas.whatsapp}
-            </PillLink>
+          <div className="relative grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_24rem] xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-x-16">
+            <div className="grid gap-7 px-2 sm:px-0">
+              <h2
+                id="contact-heading"
+                className="max-w-[13ch] font-display text-[clamp(2.5rem,5.2vw,4.75rem)] leading-[0.95] tracking-[-0.035em]"
+              >
+                {t.contact.heading}
+              </h2>
+              <p className="max-w-[29rem] text-lg leading-normal">{t.contact.detail}</p>
+            </div>
+            {/* On a wide screen the form is a window standing on the card's bottom edge, like
+                the one in "Web applications": the negative margin cancels the card's padding. */}
+            <div className="lg:-mb-24 lg:self-end">
+              <QuoteForm t={t.contact} locale={locale} />
+            </div>
           </div>
         </section>
       </main>
