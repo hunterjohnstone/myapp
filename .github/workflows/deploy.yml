@@ -1,0 +1,139 @@
+# Builds on every push to main and every pull request. On main it also creates or updates the
+# AWS hosting (infra/site.yml, stack "hunterjohnstone-site") and publishes the site to it.
+#
+# AWS access, either of:
+#   - repository secrets AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY (an IAM user's access key), or
+#   - repository variable AWS_DEPLOY_ROLE_ARN (keyless OIDC role; see README).
+# Optional repository variable AWS_REGION (default ap-southeast-2, Sydney).
+# Without either, the build still runs and the deploy job says what to add.
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
+  SITE_STACK: hunterjohnstone-site
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: out
+          retention-days: 7
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check for AWS access
+        id: aws
+        env:
+          KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: |
+          if [ -n "$ROLE" ]; then echo "mode=role" >> "$GITHUB_OUTPUT"
+          elif [ -n "$KEY_ID" ]; then echo "mode=keys" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=none" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Built, not published::Add the repository secrets AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY, then re-run this workflow (see README, Deploying)."
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.aws.outputs.mode != 'none'
+      - uses: actions/download-artifact@v4
+        if: steps.aws.outputs.mode != 'none'
+        with:
+          name: site
+          path: site
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.aws.outputs.mode == 'role'
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.aws.outputs.mode == 'keys'
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # Creates the bucket and CloudFront on the first run (about 5-10 minutes), then only applies
+      # template changes. The domain parameters, set once (README, Domain), are kept between runs.
+      - name: Create or update the hosting
+        if: steps.aws.outputs.mode != 'none'
+        run: >-
+          aws cloudformation deploy --stack-name "$SITE_STACK" --template-file infra/site.yml
+          --no-fail-on-empty-changeset --capabilities CAPABILITY_IAM
+
+      - name: Read the hosting details
+        id: stack
+        if: steps.aws.outputs.mode != 'none'
+        run: |
+          out() { aws cloudformation describe-stacks --stack-name "$SITE_STACK" \
+            --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          echo "bucket=$(out BucketName)" >> "$GITHUB_OUTPUT"
+          echo "distribution=$(out DistributionId)" >> "$GITHUB_OUTPUT"
+          echo "domain=$(out DistributionDomain)" >> "$GITHUB_OUTPUT"
+
+      # Scripts, styles and fonts first and pages last, so a visitor never gets a page whose
+      # files aren't there yet. Everything under _next/ has a hash of its contents in its name.
+      - name: Upload scripts, styles and fonts (cached for a year)
+        if: steps.aws.outputs.mode != 'none'
+        run: >-
+          aws s3 sync site/_next "s3://${{ steps.stack.outputs.bucket }}/_next"
+          --cache-control "public, max-age=31536000, immutable"
+      - name: Upload images and video (cached for 30 days)
+        if: steps.aws.outputs.mode != 'none'
+        run: >-
+          aws s3 sync site "s3://${{ steps.stack.outputs.bucket }}" --exclude "*"
+          --include "*.png" --include "*.svg" --include "*.jpg" --include "*.webp"
+          --include "*.mp4" --include "*.webm" --exclude "_next/*"
+          --cache-control "public, max-age=2592000"
+      # Browsers revalidate pages on every visit; CloudFront keeps them until the next deploy's
+      # invalidation (s-maxage), so visitors get them from the edge instead of a trip to S3.
+      # The .txt files beside each page are what Next.js fetches when moving between pages.
+      - name: Upload pages (revalidated by browsers, cached at CloudFront until the next deploy)
+        if: steps.aws.outputs.mode != 'none'
+        run: >-
+          aws s3 sync site "s3://${{ steps.stack.outputs.bucket }}" --exclude "_next/*"
+          --exclude "*.png" --exclude "*.svg" --exclude "*.jpg" --exclude "*.webp"
+          --exclude "*.mp4" --exclude "*.webm"
+          --cache-control "public, max-age=0, s-maxage=31536000, must-revalidate"
+      - name: Remove files no longer in the build
+        if: steps.aws.outputs.mode != 'none'
+        run: aws s3 sync site "s3://${{ steps.stack.outputs.bucket }}" --delete --size-only
+      - name: Refresh CloudFront
+        if: steps.aws.outputs.mode != 'none'
+        run: >-
+          aws cloudfront create-invalidation --distribution-id "${{ steps.stack.outputs.distribution }}"
+          --paths "/*"
+      - name: Summary
+        if: steps.aws.outputs.mode != 'none'
+        run: echo "Published to https://${{ steps.stack.outputs.domain }}" >> "$GITHUB_STEP_SUMMARY"
