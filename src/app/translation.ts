@@ -32,6 +32,7 @@ export const translations = {
       work: 'See my work',
     },
     proof: {
+      // Not shown on the page: names the project strip for screen readers.
       label: "I've worked on",
     },
     how: {
@@ -271,6 +272,7 @@ export const translations = {
       work: 'Ver proyectos',
     },
     proof: {
+      // Not shown on the page: names the project strip for screen readers.
       label: 'He trabajado en',
     },
     how: {

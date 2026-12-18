@@ -156,10 +156,7 @@ export default function Home({ searchParams }: HomeProps) {
 
           {/* Proof. TODO(hunter): swap these names for client logos once you
               have the files and permission to show them. */}
-          <section aria-labelledby="proof-heading" className="mt-20 lg:mt-32">
-            <h2 id="proof-heading">
-              {t.proof.label}
-            </h2>
+          <section aria-label={t.proof.label} className="mt-20 lg:mt-32">
             <ProjectMarquee projects={t.projects.items} />
           </section>
         </div>
